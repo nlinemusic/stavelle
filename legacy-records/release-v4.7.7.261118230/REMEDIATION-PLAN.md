@@ -25,7 +25,12 @@ Nothing here is a legal conclusion. No public statement has been made that the p
 | **DMG contents** (decompressed and searched, 1 Dec) | FDK strings present (`aacEncOpen` ×2, "FDK Tools", "AAC Encoder", 302 × `FDK_`); "Fraunhofer" absent, so no FDK notice |
 | The installer's licence screen | GPL text only (earlier finding, `docs/08` on the legacy branch) |
 
-## 3. The issue and its uncertainty
+## 2a. Additional findings (1 Dec 2026, later)
+- **Release candidate 1 (`v4.7.7.261118172`, tag → `9234529d`).** According to the owner's project document "Release Candidate 1 Results (18 Nov 2026)", it was published on 18 Nov as a signed Testing pre-release (release-workflow run 44365194815, with an MSI from Windows build 44358346936 and a DMG from macOS build 44347508210). Its source also contains FDK AAC 2.0.3 (`src/framework/audio/thirdparty/fdk-aac` exists at `9234529d`).
+  - **The GitHub release for that tag no longer exists:** the API returns 404 and only `v4.7.7.261118230` is listed. The tag itself remains.
+  - When and why the release was removed is not recorded in the documents read. Its download counts are unknown.
+  - RC1 is therefore part of the same issue. It is listed for the owner's and counsel's review (LR-13).
+- **The download counts include our own inspection downloads.** On 1 Dec the counts were MSI 7, DMG 2 (`SHA256SUMS` 5, `.sig` 3). At least 2 MSI downloads (this session's copy and the read-only CI inspection) and 1 DMG download were made for this investigation. So third-party downloads are at most MSI 5 and DMG 1, and possibly fewer: the 1 Dec preservation snapshot may already have included the session's first download.
 - **Fact:** the published Windows and macOS installers contain the Fraunhofer FDK AAC encoder, statically linked into a GPL-3.0 program, without the FDK licence text.
 - **Concerns, for review by a lawyer and not concluded here:**
   - (a) the FDK licence requires its notice with binary distributions, and it was missing;
