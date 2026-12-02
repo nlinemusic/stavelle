@@ -55,6 +55,7 @@
 #include "layout/beams.h"
 #include "layout/stems.h"
 #include "layout/chords.h"
+#include "layout/accidentals.h"
 #include "layout/notes.h"
 
 namespace fs = std::filesystem;
@@ -1759,6 +1760,7 @@ int chordshapes(const std::string& root, const std::string& list, const std::str
         layout::layoutStemLengths(ctx, chords, beams);
         layout::layoutChordOffsets(ctx, chords);
         layout::layoutDots(ctx, chords);
+        layout::layoutAccidentalPlaces(ctx, chords);
         // Fraction::ticks: rounded to the nearest tick
         auto ticks = [](const Fraction& t) { return (t.numerator() * 1920 + t.denominator() / 2) / t.denominator(); };
         std::map<Id, std::string> beamOf;
@@ -1799,6 +1801,11 @@ int chordshapes(const std::string& root, const std::string& list, const std::str
                   << (n.headKnown ? "" : "?");
                 if (n.accidental != style::SymId::noSym) {
                     o << " acc=" << style::SYMBOL_CODES[int(n.accidental)].name;
+                    if (n.accKnown) {
+                        char ax[32];
+                        std::snprintf(ax, sizeof(ax), "@%.3f", n.accX + 0.0);
+                        o << ax;
+                    }
                 }
                 if (n.mirror && c.upKnown && c.mirrorKnown) {
                     o << " mirror";

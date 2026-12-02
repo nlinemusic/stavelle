@@ -1565,6 +1565,12 @@ void chordLayout(std::ostream& o, Chord* c, const std::string& kind)
           << " y=" << sp(n->pos().y(), s) << (n->ldata()->mirror() ? " mirror" : "");
         if (Accidental* a = n->accidental()) {
             o << " acc=" << SymNames::nameForSymId(a->symId()).ascii() << "@" << sp(a->pos().x(), s);
+            if (std::getenv("JUBELLE_REFERENCE_DEBUG")) {
+                o << " accmag=" << a->mag() << " notemag=" << n->mag() << " accbbox=" << sp(a->ldata()->bbox().left(), s) << ","
+                  << sp(a->ldata()->bbox().right(), s) << " shape=" << a->shape().size() << " col=" << a->ldata()->column.value() << " sp=" << a->spatium()
+                  << " pad=" << a->score()->paddingTable().at(ElementType::ACCIDENTAL).at(ElementType::NOTE)
+                  << " styleSp=" << a->style().spatium();
+            }
         }
         if (!n->dots().empty()) {
             o << " dot=" << sp(n->dots().front()->pos().x(), s) << " doty=" << sp(n->dots().front()->pos().y(), s);
@@ -1599,6 +1605,11 @@ TEST(Jubelle_Reference, ChordLayout)
             o << "NOT READ\n";
             delete s;
             continue;
+        }
+        // as the app's EngravingProject::setupMasterScore: the padding table from the score's own spatium (the base
+        // style's spatium otherwise stays in it, and the accidentals' and spacing's paddings come out too large)
+        for (Score* sc : s->scoreList()) {
+            sc->createPaddingTable();
         }
         s->doLayout();
         for (Measure* m = s->firstMeasure(); m; m = m->nextMeasure()) {

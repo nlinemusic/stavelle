@@ -28,6 +28,8 @@ struct NoteLayout {
     int dotLine = 0;         // (layoutDots) its dots' line relative to its own (-1 the space above, 1 below)
     double dotX = 0.0;       // its first dot's x from the note, in its staff's spaces
     bool dotKnown = false;
+    double accX = 0.0;       // (layoutAccidentalPlaces) its accidental's x from the note, in its staff's spaces
+    bool accKnown = false;
 };
 
 struct ChordLayout {

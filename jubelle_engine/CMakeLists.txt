@@ -142,6 +142,8 @@ add_library(je_layout STATIC
     layout/beams.cpp
     layout/stems.cpp
     layout/chords.cpp
+    layout/shape.cpp
+    layout/accidentals.cpp
     layout/notes.h
 )
 target_include_directories(je_layout PUBLIC ${JE_ROOT})
