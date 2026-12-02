@@ -2,7 +2,10 @@
 
 Prepared on 1 Dec 2026 (America/Chicago). This plan belongs to the **legacy Stable Jubelle** (GPL, MuseScore-based) and is kept separate from Jubelle Next.
 
-**Status:** steps 1–4 done (evidence gathered). Steps 5–8 have **not** been carried out. They change public assets or build releases, and the owner must approve them first.
+**Status:**
+- Steps 1–3 done (evidence gathered).
+- Step 4 prepared in source: branch `jubelle/stable-fdkfree-4.7.7`. It is **not built**, because starting the CI builds was refused to this session and needs the owner.
+- Steps 5–6 have **not** been carried out. They change public assets or publish releases, and the owner must approve them first.
 
 Nothing here is a legal conclusion. No public statement has been made that the past distribution was or wasn't compliant.
 
@@ -53,7 +56,18 @@ Nothing here is a legal conclusion. No public statement has been made that the p
 - The updater (Testing channel) offers the new version to installed copies.
 
 ## 6. Record of changes
-Every step above, and its date and run IDs, is to be added to this file as it happens.
+Every step above, and its date and run IDs, is added to this file as it happens.
+
+- **1 Dec 2026:**
+  - Release assets downloaded and verified.
+  - Build and publish logs preserved.
+  - MSI inspected by read-only run `46778546131`.
+  - Corrected source prepared on branch `jubelle/stable-fdkfree-4.7.7` (from `207614e5`):
+    - `313ff21f`: the media-module file move that the FDK removal depends on;
+    - `8a02ad1f`: a cherry-pick of `6de6c00d`, without its engine documentation file;
+    - `a1436101`: `THIRD-PARTY-NOTICES.txt`, generated from the source tree's licence files and installed with the app.
+  - The pushed commits carry `[skip ci]`, so no build ran. A request from this session to start the Windows and macOS testing builds was refused by the session's safety controls. **The owner (or a session they authorise) starts them:** the Build: Windows and Build: macOS workflows, on `jubelle/stable-fdkfree-4.7.7`, build mode `testing`.
+  - **Not yet done:** an About-box link to the notices file; the full test list in step 4; the new version number; the release.
 
 ## Decisions needed from the owner
 1. Approve building the corrected release from `207614e5` + `6de6c00d` + notices (step 4).
