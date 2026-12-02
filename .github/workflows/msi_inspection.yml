@@ -1,0 +1,75 @@
+name: 'Legacy: inspect the 19 Nov 2026 release installers (read-only)'
+
+# Legacy remediation evidence only (separate from Jubelle Next). Downloads the
+# published MSI of v4.7.7.261118230, checks it against the published SHA256SUMS,
+# unpacks it with an administrative install (nothing is installed), lists every
+# file with its size and SHA-256, and searches the binaries for FDK AAC markers
+# and licence notices. Changes nothing in the repository or the release.
+
+on:
+  push:
+    branches: [ 'legacy/msi-inspection-2026-12-01' ]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: windows-2022
+    steps:
+      - name: Download the published assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force rel | Out-Null
+          gh release download v4.7.7.261118230 -R $env:GITHUB_REPOSITORY -D rel -p 'Jubelle-4.7.7.261118230-x86_64.msi' -p 'SHA256SUMS'
+          Get-ChildItem rel | Format-Table Name, Length
+      - name: Verify the checksum
+        shell: pwsh
+        run: |
+          $expected = (Select-String -Path rel/SHA256SUMS -Pattern 'x86_64.msi').Line.Split(' ')[0]
+          $actual = (Get-FileHash rel/Jubelle-4.7.7.261118230-x86_64.msi -Algorithm SHA256).Hash.ToLower()
+          "expected $expected`nactual   $actual" | Tee-Object -FilePath msi-checksum.txt
+          if ($expected -ne $actual) { throw 'checksum mismatch' }
+      - name: Administrative extraction (no installation)
+        shell: cmd
+        run: |
+          mkdir C:\msi-extract
+          msiexec /a "%CD%\rel\Jubelle-4.7.7.261118230-x86_64.msi" /qn TARGETDIR=C:\msi-extract /L*v msi-extract.log
+          echo exit %ERRORLEVEL%
+      - name: List files and search for FDK AAC markers and notices
+        shell: pwsh
+        run: |
+          $root = 'C:\msi-extract'
+          Get-ChildItem $root -Recurse -File | ForEach-Object {
+            $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "{0}`t{1}`t{2}" -f $_.FullName.Substring($root.Length), $_.Length, $h
+          } | Set-Content msi-files.tsv
+          "files: $((Get-Content msi-files.tsv).Count)"
+          $markers = @('aacEncOpen', 'aacEncEncode', 'FDK Tools', 'AAC Encoder', 'Fraunhofer', 'FDK AAC', 'Software License for The Fraunhofer')
+          $out = @()
+          Get-ChildItem $root -Recurse -File | Where-Object { $_.Extension -in '.exe', '.dll', '.txt', '.rtf', '.md', '.html', '' } | ForEach-Object {
+            $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+            $text = [System.Text.Encoding]::ASCII.GetString($bytes)
+            foreach ($m in $markers) {
+              $n = ([regex]::Matches($text, [regex]::Escape($m))).Count
+              if ($n -gt 0) { $out += "{0}`t{1}`t{2}" -f $_.FullName.Substring($root.Length), $m, $n }
+            }
+          }
+          if ($out.Count -eq 0) { $out = @('no markers found') }
+          $out | Set-Content msi-fdk-markers.tsv
+          Get-Content msi-fdk-markers.tsv
+          Get-ChildItem $root -Recurse -File | Where-Object { $_.Name -match '(?i)licen|notice|copying|third' } | ForEach-Object { $_.FullName.Substring($root.Length) } | Set-Content msi-licence-files.txt
+          Get-Content msi-licence-files.txt
+      - name: Upload the evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: msi-inspection-v4.7.7.261118230
+          path: |
+            msi-checksum.txt
+            msi-files.tsv
+            msi-fdk-markers.tsv
+            msi-licence-files.txt
+            msi-extract.log
+          retention-days: 90
