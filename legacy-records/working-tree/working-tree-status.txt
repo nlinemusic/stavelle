@@ -1,0 +1,9 @@
+ M jubelle_engine/CMakeLists.txt
+ M jubelle_engine/layout/notes.h
+ M jubelle_engine/tools/je_io_tool.cpp
+ M tools/jubelle_checks/je_layout_reference.py
+ M tools/jubelle_engine_tests/jubelle_reference_listing.cpp
+?? jubelle_engine/layout/accidentals.cpp
+?? jubelle_engine/layout/accidentals.h
+?? jubelle_engine/layout/shape.cpp
+?? jubelle_engine/layout/shape.h

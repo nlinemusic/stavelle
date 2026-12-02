@@ -1,0 +1,129 @@
+diff --git a/jubelle_engine/CMakeLists.txt b/jubelle_engine/CMakeLists.txt
+index 6356a071..faef8ff7 100644
+--- a/jubelle_engine/CMakeLists.txt
++++ b/jubelle_engine/CMakeLists.txt
+@@ -142,6 +142,8 @@ add_library(je_layout STATIC
+     layout/beams.cpp
+     layout/stems.cpp
+     layout/chords.cpp
++    layout/shape.cpp
++    layout/accidentals.cpp
+     layout/notes.h
+ )
+ target_include_directories(je_layout PUBLIC ${JE_ROOT})
+diff --git a/jubelle_engine/layout/notes.h b/jubelle_engine/layout/notes.h
+index ba3e97d1..8cb8bfd1 100644
+--- a/jubelle_engine/layout/notes.h
++++ b/jubelle_engine/layout/notes.h
+@@ -28,6 +28,8 @@ struct NoteLayout {
+     int dotLine = 0;         // (layoutDots) its dots' line relative to its own (-1 the space above, 1 below)
+     double dotX = 0.0;       // its first dot's x from the note, in its staff's spaces
+     bool dotKnown = false;
++    double accX = 0.0;       // (layoutAccidentalPlaces) its accidental's x from the note, in its staff's spaces
++    bool accKnown = false;
+ };
+ 
+ struct ChordLayout {
+diff --git a/jubelle_engine/tools/je_io_tool.cpp b/jubelle_engine/tools/je_io_tool.cpp
+index e722d5d5..12d9515b 100644
+--- a/jubelle_engine/tools/je_io_tool.cpp
++++ b/jubelle_engine/tools/je_io_tool.cpp
+@@ -55,6 +55,7 @@
+ #include "layout/beams.h"
+ #include "layout/stems.h"
+ #include "layout/chords.h"
++#include "layout/accidentals.h"
+ #include "layout/notes.h"
+ 
+ namespace fs = std::filesystem;
+@@ -1759,6 +1760,7 @@ int chordshapes(const std::string& root, const std::string& list, const std::str
+         layout::layoutStemLengths(ctx, chords, beams);
+         layout::layoutChordOffsets(ctx, chords);
+         layout::layoutDots(ctx, chords);
++        layout::layoutAccidentalPlaces(ctx, chords);
+         // Fraction::ticks: rounded to the nearest tick
+         auto ticks = [](const Fraction& t) { return (t.numerator() * 1920 + t.denominator() / 2) / t.denominator(); };
+         std::map<Id, std::string> beamOf;
+@@ -1799,6 +1801,11 @@ int chordshapes(const std::string& root, const std::string& list, const std::str
+                   << (n.headKnown ? "" : "?");
+                 if (n.accidental != style::SymId::noSym) {
+                     o << " acc=" << style::SYMBOL_CODES[int(n.accidental)].name;
++                    if (n.accKnown) {
++                        char ax[32];
++                        std::snprintf(ax, sizeof(ax), "@%.3f", n.accX + 0.0);
++                        o << ax;
++                    }
+                 }
+                 if (n.mirror && c.upKnown && c.mirrorKnown) {
+                     o << " mirror";
+diff --git a/tools/jubelle_checks/je_layout_reference.py b/tools/jubelle_checks/je_layout_reference.py
+index 949fe67d..8d0f2394 100644
+--- a/tools/jubelle_checks/je_layout_reference.py
++++ b/tools/jubelle_checks/je_layout_reference.py
+@@ -70,6 +70,8 @@ def parse(path, engine):
+             for x in f[2:]:
+                 if x.startswith('acc='):
+                     n['acc'] = x[4:].split('@')[0]
++                    if '@' in x:
++                        n['accx'] = float(x.split('@')[1])
+                 elif x.startswith('dot='):
+                     n['dot'] = float(x[4:])
+                 elif x.startswith('doty='):
+@@ -97,7 +99,7 @@ def main():
+     kinds = Counter()
+     examples = {}
+     bad = Counter()
+-    total = notes_compared = stems_compared = positions_compared = lengths_compared = offsets_compared = dots_compared = 0
++    total = notes_compared = stems_compared = positions_compared = lengths_compared = offsets_compared = dots_compared = accidentals_compared = 0
+     for rel in [l for l in open(lst, encoding='utf-8').read().splitlines() if l]:
+         rp, jp = os.path.join(ref_out, rel + '.chords'), os.path.join(je_out, rel + '.chords')
+         if not os.path.exists(rp) or not os.path.exists(jp):
+@@ -166,6 +168,10 @@ def main():
+                             diff('dot', f'{key} line {rn["line"]}: MuseScore {rn.get("dot")}, engine {jn["dot"]}')
+                         elif 'doty' in rn and abs(rn['doty'] - jn['doty']) > 0.002:
+                             diff('dot line', f'{key} line {rn["line"]}: MuseScore {rn["doty"]}, engine {jn["doty"]}')
++                    if rn.get('acc') == jn.get('acc') and 'accx' in jn and 'accx' in rn:
++                        accidentals_compared += 1
++                        if abs(rn['accx'] - jn['accx']) > 0.002:
++                            diff('accidental place', f'{key} line {rn["line"]}: MuseScore {rn["accx"]}, engine {jn["accx"]}')
+                     if rn.get('acc') != jn.get('acc'):
+                         diff('accidental', f'{key} line {rn["line"]}: MuseScore {rn.get("acc")}, engine {jn.get("acc")}')
+         for key, jchords in j.items():
+@@ -175,7 +181,7 @@ def main():
+     for k, n in kinds.most_common():
+         print(f'{n:6}  {k}   e.g. {examples[k]}')
+     unexplained = [rel for rel in bad if rel not in known]
+-    print(f'chord shaping: {total - len(bad)} of {total} scores the same as MuseScore ({notes_compared} notes, {stems_compared} stem directions, {lengths_compared} stem lengths, {offsets_compared} chord offsets, {dots_compared} dots and {positions_compared} note positions compared); '
++    print(f'chord shaping: {total - len(bad)} of {total} scores the same as MuseScore ({notes_compared} notes, {stems_compared} stem directions, {lengths_compared} stem lengths, {offsets_compared} chord offsets, {dots_compared} dots, {accidentals_compared} accidental places and {positions_compared} note positions compared); '
+           f'{len(bad) - len(unexplained)} known differences, **{len(unexplained)} others**')
+     for rel, n in bad.most_common():
+         print(f'   {n:5}  {rel}' + (f'  ({known[rel]})' if rel in known else '  UNEXPLAINED'))
+diff --git a/tools/jubelle_engine_tests/jubelle_reference_listing.cpp b/tools/jubelle_engine_tests/jubelle_reference_listing.cpp
+index 7adfe460..745dc44d 100644
+--- a/tools/jubelle_engine_tests/jubelle_reference_listing.cpp
++++ b/tools/jubelle_engine_tests/jubelle_reference_listing.cpp
+@@ -1565,6 +1565,12 @@ void chordLayout(std::ostream& o, Chord* c, const std::string& kind)
+           << " y=" << sp(n->pos().y(), s) << (n->ldata()->mirror() ? " mirror" : "");
+         if (Accidental* a = n->accidental()) {
+             o << " acc=" << SymNames::nameForSymId(a->symId()).ascii() << "@" << sp(a->pos().x(), s);
++            if (std::getenv("JUBELLE_REFERENCE_DEBUG")) {
++                o << " accmag=" << a->mag() << " notemag=" << n->mag() << " accbbox=" << sp(a->ldata()->bbox().left(), s) << ","
++                  << sp(a->ldata()->bbox().right(), s) << " shape=" << a->shape().size() << " col=" << a->ldata()->column.value() << " sp=" << a->spatium()
++                  << " pad=" << a->score()->paddingTable().at(ElementType::ACCIDENTAL).at(ElementType::NOTE)
++                  << " styleSp=" << a->style().spatium();
++            }
+         }
+         if (!n->dots().empty()) {
+             o << " dot=" << sp(n->dots().front()->pos().x(), s) << " doty=" << sp(n->dots().front()->pos().y(), s);
+@@ -1600,6 +1606,11 @@ TEST(Jubelle_Reference, ChordLayout)
+             delete s;
+             continue;
+         }
++        // as the app's EngravingProject::setupMasterScore: the padding table from the score's own spatium (the base
++        // style's spatium otherwise stays in it, and the accidentals' and spacing's paddings come out too large)
++        for (Score* sc : s->scoreList()) {
++            sc->createPaddingTable();
++        }
+         s->doLayout();
+         for (Measure* m = s->firstMeasure(); m; m = m->nextMeasure()) {
+             if (std::getenv("JUBELLE_REFERENCE_DEBUG") && m->system() && m->system()->firstMeasure() == m) {

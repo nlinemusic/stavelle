@@ -1,0 +1,14 @@
+1a837389c83218461f09fed4537672ed91a41eb5 refs/heads/engine/next
+ac749cb68b82b64070b3edaf6a06951f44577dda refs/heads/investigate/mp3-export
+c956bfeebf4d6691edd30683f36d98c24b41a814 refs/heads/jubelle/phase-2
+baa6fdb5694674b8521038db4ba302b47f8802f4 refs/heads/jubelle/phase-3
+32384bda67c9195800ac09b0079814663853d8cf refs/heads/legacy/engine-next-wip-2026-12-01
+7fd3e109a9fa8afc43b5b5296775412d72680496 refs/heads/legacy/stash-2026-11-25
+baa6fdb5694674b8521038db4ba302b47f8802f4 refs/heads/main
+761b29bb0662fe249c77c3c8d0c1395c687f5356 refs/heads/release-merge
+c956bfeebf4d6691edd30683f36d98c24b41a814 refs/remotes/origin/jubelle/phase-2
+baa6fdb5694674b8521038db4ba302b47f8802f4 refs/remotes/origin/main
+7fd3e109a9fa8afc43b5b5296775412d72680496 refs/stash
+9bc12a3fdca3c7a7288ccf622341448e33c37c48 refs/tags/legacy/engine-next-frozen-2026-12-01
+9234529d98b00455a0beede18dd2d17dc23f1c53 refs/tags/v4.7.7.261118172
+207614e536b66f7b8c1feb55e06a35c7e3a43f2d refs/tags/v4.7.7.261118230
