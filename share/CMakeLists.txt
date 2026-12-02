@@ -37,3 +37,9 @@ install (DIRECTORY
     DESTINATION ${Mscore_SHARE_NAME}${Mscore_INSTALL_NAME}
     PATTERN ".*" EXCLUDE
     )
+
+# Jubelle: third-party notices (every bundled component and its licence), next to the program's own licence
+install (FILES
+    ${PROJECT_SOURCE_DIR}/THIRD-PARTY-NOTICES.txt
+    DESTINATION ${Mscore_SHARE_NAME}${Mscore_INSTALL_NAME}
+    )
